@@ -2,6 +2,8 @@
 
 **Published ML papers regularly claim results their own code can't produce — wrong hyperparameters, single-run numbers reported as multi-seed averages, test data leaking into training. RepoRaven finds these automatically, and cites the exact line of code and the exact sentence it contradicts.**
 
+**Headline result.** On 9 audited repositories (8 published ML papers, 2 of them clean negative controls, plus 1 synthetic fixture) with 15 hand-verified code-vs-paper discrepancies, the final system reaches **F1 0.759 (precision 0.79, recall 0.73), against 0.320 for a single-prompt baseline**, and is the only configuration that catches data leakage.
+
 Built for the micro1 Agentic Workflows Hackathon (2026).
 
 ---
@@ -34,9 +36,13 @@ That's an unedited excerpt from `outputs/final/FINAL_REPORT.md` — a real bug i
 | Data-leakage detection (F1) | 0.0 | **1.0** |
 | Cost per paper | — | ~109k tokens, ~7 min, on the NVIDIA NIM free tier |
 
-- **Evaluation set:** 9 published ML papers (mostly ICML/ICLR, including 2 from PaperBench's official ICML 2024 list), 2 negative controls, and a synthetic fixture with planted bugs. There are 15 hand-verified findings in total.
+- **Evaluation set:** 9 repositories: 8 published ML papers (mostly ICML/ICLR, including 2 from PaperBench's official ICML 2024 list), 2 of which are negative controls with no known bugs, plus 1 synthetic fixture with planted bugs. There are 15 hand-verified findings in total, 3 of them in the synthetic fixture.
 - **Architecture:** atomic claim extraction → six specialized, deterministic evidence-gathering checkers → grounded LLM decisions, ensembled with an extractor-verifier pipeline. Built with LangGraph, NVIDIA NIM (Nemotron, gpt-oss-120b) and tree-sitter.
 - **The agent found bugs our own annotation missed**, three times. Each was verified by hand, then every earlier phase was rescored, which made earlier phases look *worse*.
+
+![F1, precision and recall per phase](docs/phases.png)
+
+*Scores read from the committed `outputs/<phase>/FINAL_REPORT.md` files (`python scripts/plot_phases.py`). The baseline bar is its second run (F1 0.182); its first run scored 0.320, which is the number in the table above. See "An honest note on the evaluation".*
 
 ---
 
@@ -129,6 +135,13 @@ A tool built to audit reproducibility ended up auditing its own evaluator. That'
 
 ---
 
+## Limitations and what is not done yet
+
+- **Small evaluation set.** 15 findings across 9 repositories. Four of the six failure modes had no citable real-world example, so they are covered only by the synthetic fixture; per-mode scores are directional, not statistically robust. No confidence intervals.
+- **Run-to-run variance is large.** The same baseline prompt scored F1 0.320 and 0.182 on two runs; the iterations were not repeated enough to put error bars on them.
+- **Ground truth was revised during development** (three times, each verified by hand and all phases rescored), so the evaluation set is not fully independent of the system's own findings.
+- **Findings are triage, not verdicts.** A flagged discrepancy still needs a human to confirm it, and the tool has only been run on Python ML repositories.
+
 ## Main failure mode and Hot Take
 
 **Main failure mode:** the pipeline's quality is capped by its weakest upstream component — a cheap model doing unglamorous claim extraction. Every downstream improvement (better verifier, real tools, more agency) is worthless if the claim it needed to check was never extracted, or was extracted as a mushy compound sentence instead of an atomic fact.
@@ -174,3 +187,16 @@ PaperBench (Starace et al., 2025), CORE-Bench (Siegel et al., 2024), MLE-bench (
 Two of our eval papers (`lbcs`, `sample_specific_masks`) are sourced from PaperBench's official ICML-2024 list. But note the positioning:
 
 > **These benchmarks ask *can the agent do the research?* RepoRaven asks *can the agent tell whether the research was done right?*** The second question is cheaper, faster, and closer to what a reviewer or team lead actually pays for.
+
+## Citation
+
+```bibtex
+@software{narayanan2026reporaven,
+  title  = {{RepoRaven}: Auditing {ML} Papers Against Their Own Code},
+  author = {Narayanan V, Soorya},
+  year   = {2026},
+  url    = {https://github.com/Soorya2201/RepoRaven}
+}
+```
+
+MIT licensed; see [LICENSE](LICENSE).
